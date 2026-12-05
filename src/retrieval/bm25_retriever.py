@@ -16,6 +16,12 @@ class BM25Retriever:
 
     
     def retrieve(self, query: str, top_k: int = 5) -> list[dict]:
+
+        if top_k < 0:
+            raise ValueError("top_k cannot be negative")
+
+        tokenized_query = self.preprocess(query)
+
         tokenized_query = self.preprocess(query)
         if not tokenized_query:
             return []
