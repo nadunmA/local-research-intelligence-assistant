@@ -47,7 +47,7 @@ def build_chunks(
             overlap=overlap
         )
 
-    for idx, text_chunk in enumerate(page_chunks):
+        for idx, text_chunk in enumerate(page_chunks):
             all_chunks.append({
                 "chunk_id": f"{page['paper_name']}_p{page['page_number']}_c{idx}",
                 "paper_name": page["paper_name"],
