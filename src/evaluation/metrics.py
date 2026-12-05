@@ -1,4 +1,3 @@
-from src.retrieval.bm25_retriever import BM25Retriever
 
 def is_relevant(
     chunk: dict,
@@ -10,7 +9,7 @@ def is_relevant(
         chunk["paper_name"] in expected_papers
         and chunk["page_number"] in expected_pages
     )
-    
+
 
 def recall_at_k(
     retrieved_chunks: list[dict],

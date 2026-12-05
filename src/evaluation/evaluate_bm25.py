@@ -21,7 +21,18 @@ if __name__ == "__main__":
         "data/processed/chunks.csv"
     )
 
-    question = dataset[0]["question"]
+    answerable_questions = [
+        item for item in dataset
+        if item["answerable"] is True
+    ]
+
+    print(f"Answerable questions: {len(answerable_questions)}")
+
+
+    recall_scores = []
+
+for item in answerable_questions:
+    question = item["question"]
 
     retrieved_chunks = retriever.retrieve(
         question,
@@ -29,31 +40,22 @@ if __name__ == "__main__":
     )
 
     relevant_df = retriever.df[
-        retriever.df["paper_name"].isin(dataset[0]["expected_papers"])
-        & retriever.df["page_number"].isin(dataset[0]["expected_pages"])
+        retriever.df["paper_name"].isin(item["expected_papers"])
+        & retriever.df["page_number"].isin(item["expected_pages"])
     ]
 
     total_relevant_chunks = len(relevant_df)
 
-    print(f"Total relevant chunks: {total_relevant_chunks}")
-
     recall = recall_at_k(
         retrieved_chunks,
-        dataset[0]["expected_papers"],
-        dataset[0]["expected_pages"],
+        item["expected_papers"],
+        item["expected_pages"],
         total_relevant_chunks
     )
 
-    print(f"Recall@5: {recall:.2f}")
+    recall_scores.append(recall)
+    print(f"{item['question_id']} - Recall@5: {recall:.2f}")
 
-    print(f"Question: {question}")
-    print(f"Retrieved chunks: {len(retrieved_chunks)}")
-
-    for chunk in retrieved_chunks:
-        print(
-            chunk["chunk_id"],
-            chunk["paper_name"],
-            chunk["page_number"],
-            chunk["score"]
-        )
-
+average_recall = sum(recall_scores) / len(recall_scores)
+print(f"\nAverage Recall@5: {average_recall:.4f}")
+print(f"Average Recall@5 (%): {average_recall * 100:.2f}%")
