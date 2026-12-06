@@ -5,3 +5,4 @@ data/chroma/
 data/processed/
 .DS_Store
 .coverage
+data/chroma_db/
