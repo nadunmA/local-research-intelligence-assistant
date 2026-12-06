@@ -31,31 +31,31 @@ if __name__ == "__main__":
 
     recall_scores = []
 
-for item in answerable_questions:
-    question = item["question"]
+    for item in answerable_questions:
+        question = item["question"]
 
-    retrieved_chunks = retriever.retrieve(
-        question,
-        top_k=5
-    )
+        retrieved_chunks = retriever.retrieve(
+            question,
+            top_k=5
+        )
 
-    relevant_df = retriever.df[
-        retriever.df["paper_name"].isin(item["expected_papers"])
-        & retriever.df["page_number"].isin(item["expected_pages"])
-    ]
+        relevant_df = retriever.df[
+            retriever.df["paper_name"].isin(item["expected_papers"])
+            & retriever.df["page_number"].isin(item["expected_pages"])
+        ]
 
-    total_relevant_chunks = len(relevant_df)
+        total_relevant_chunks = len(relevant_df)
 
-    recall = recall_at_k(
-        retrieved_chunks,
-        item["expected_papers"],
-        item["expected_pages"],
-        total_relevant_chunks
-    )
+        recall = recall_at_k(
+            retrieved_chunks,
+            item["expected_papers"],
+            item["expected_pages"],
+            total_relevant_chunks
+        )
 
-    recall_scores.append(recall)
-    print(f"{item['question_id']} - Recall@5: {recall:.2f}")
+        recall_scores.append(recall)
+        print(f"{item['question_id']} - Recall@5: {recall:.2f}")
 
-average_recall = sum(recall_scores) / len(recall_scores)
-print(f"\nAverage Recall@5: {average_recall:.4f}")
-print(f"Average Recall@5 (%): {average_recall * 100:.2f}%")
+    average_recall = sum(recall_scores) / len(recall_scores)
+    print(f"\nAverage Recall@5: {average_recall:.4f}")
+    print(f"Average Recall@5 (%): {average_recall * 100:.2f}%")
