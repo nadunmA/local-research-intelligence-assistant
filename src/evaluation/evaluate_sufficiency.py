@@ -15,6 +15,69 @@ def safe_divide(numerator: int, denominator: int) -> float:
     return numerator / denominator
 
 
+def debug_classification_error(
+    item: dict,
+    result: dict,
+    error_type: str,
+) -> None:
+
+    print("\n" + "=" * 80)
+    print(f"{error_type}: {item['question_id']}")
+    print("=" * 80)
+
+    print("\nQuestion:")
+    print(item["question"])
+
+    print("\nExpected answerability:")
+    print(item["answerable"])
+
+    print("\nPredicted answerability:")
+    print(result["context_sufficient"])
+
+    expected_papers = set(item.get("expected_papers", []))
+    expected_pages = set(item.get("expected_pages", []))
+
+    print("\nExpected papers:")
+    print(sorted(expected_papers))
+
+    print("\nExpected pages:")
+    print(sorted(expected_pages))
+
+    print("\nRetrieved Sources:")
+
+    if not result["sources"]:
+        print("No sources retrieved.")
+
+    for source in result["sources"]:
+
+        paper_name = source["paper_name"]
+        page_number = source["page_number"]
+
+        paper_match = paper_name in expected_papers
+        page_match = page_number in expected_pages
+
+        exact_match = paper_match and page_match
+
+        print("\n" + "-" * 60)
+
+        print("Source ID:", source["source_id"])
+        print("Paper:", paper_name)
+        print("Page:", page_number)
+        print("Chunk:", source["chunk_id"])
+
+        print("Expected paper match:", paper_match)
+        print("Expected page match:", page_match)
+        print("Exact paper + page match:", exact_match)
+
+        print("\nRetrieved text:")
+        print(source["text"][:700])
+
+    print("\nGenerated response:")
+    print(result["answer"])
+
+    print("\n" + "=" * 80)
+
+
 if __name__ == "__main__":
 
     dataset = load_evaluation_dataset(
@@ -67,28 +130,20 @@ if __name__ == "__main__":
             f'{status}'
         )
 
-        # Debug q001
-        if item["question_id"] == "q001":
+        # Debug classification errors only.
+        if expected != predicted:
 
-            print("\n===== DEBUG q001 =====")
+            error_type = (
+                "FALSE NEGATIVE"
+                if expected and not predicted
+                else "FALSE POSITIVE"
+            )
 
-            print("Question:")
-            print(item["question"])
-
-            print("\nExpected papers:")
-            print(item["expected_papers"])
-
-            print("\nExpected pages:")
-            print(item["expected_pages"])
-
-            print("\nRetrieved sources:")
-
-            for source in result["sources"]:
-                print(
-                    source["paper_name"],
-                    "| Page:", source["page_number"],
-                    "| Chunk:", source["chunk_id"]
-                )
+            debug_classification_error(
+                item=item,
+                result=result,
+                error_type=error_type,
+            )
 
     # Calculate evaluation metrics
     total = len(dataset)
