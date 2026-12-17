@@ -11,7 +11,12 @@ class OllamaClient:
         self.model_name = model_name
         self.api_url = f"{base_url.rstrip('/')}/api/chat"
 
-    def generate(self, prompt: str, temperature: float = 0.0) -> str:
+    def generate(
+        self,
+        prompt: str,
+        temperature: float = 0.0,
+        num_ctx: int = 4096,
+    ) -> str:
 
         payload = {
             "model": self.model_name,
@@ -23,7 +28,8 @@ class OllamaClient:
             ],
             "stream": False,
             "options": {
-                "temperature": temperature
+                "temperature": temperature,
+                "num_ctx": num_ctx
             }
         }
 

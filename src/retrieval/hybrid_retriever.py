@@ -12,7 +12,7 @@ class HybridRetriever:
 
     def retrieve(self, query: str, top_k: int = 5) -> list[dict]:
 
-        candidate_k = max(20, top_k * 3)
+        candidate_k = max(40, top_k * 8)
 
         bm25_results = self.bm25_retriever.retrieve(
             query,
