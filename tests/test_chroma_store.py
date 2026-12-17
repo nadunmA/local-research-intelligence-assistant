@@ -22,7 +22,8 @@ def test_store_chunks():
         ids=ids,
         embeddings=embeddings,
         documents=texts,
-        metadatas=metadatas
+        metadatas=metadatas,
     )
+    store.delete_stale_documents(set(ids))
 
-    assert store.collection.count() == 278
+    assert store.collection.count() == len(df)
