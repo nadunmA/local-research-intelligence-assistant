@@ -10,9 +10,9 @@ class HybridRetriever:
         self.vector_retriever = VectorRetriever()
         self.rrf_k = rrf_k
 
-    def retrieve(self, query: str, top_k: int = 5) -> list[dist]:
+    def retrieve(self, query: str, top_k: int = 5) -> list[dict]:
 
-        candidate_k = top_k * 2
+        candidate_k = max(20, top_k * 3)
 
         bm25_results = self.bm25_retriever.retrieve(
             query,
