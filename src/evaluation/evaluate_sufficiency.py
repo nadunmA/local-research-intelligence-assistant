@@ -37,7 +37,7 @@ if __name__ == "__main__":
 
         result = pipeline.answer_question(
             item["question"],
-            top_k=5
+            top_k=8
         )
 
         expected = item["answerable"]
