@@ -8,3 +8,6 @@ ollama
 streamlit
 pytest
 pyyaml
+fastapi
+uvicorn
+httpx
