@@ -130,7 +130,6 @@ if __name__ == "__main__":
             f'{status}'
         )
 
-        # Debug classification errors only.
         if expected != predicted:
 
             error_type = (
