@@ -10,7 +10,7 @@ function renderInlineTokens(text, validSourceIds, onCitationClick) {
 
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-neutral-900">
+        <strong key={idx} className="font-semibold text-slate-900">
           {part.slice(2, -2)}
         </strong>
       );
@@ -26,7 +26,7 @@ function renderInlineTokens(text, validSourceIds, onCitationClick) {
             type="button"
             onClick={() => onCitationClick(sourceId)}
             aria-label={`Jump to source ${sourceId}`}
-            className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-blue-50 text-blue-700 text-[11px] font-medium hover:bg-blue-100 transition-colors align-baseline focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+            className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100 transition-colors align-baseline focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             {sourceId}
           </button>
@@ -92,7 +92,7 @@ export default function FormattedAnswer({
   flushList();
 
   return (
-    <div className="space-y-3 text-[15px] leading-7 text-neutral-800">
+    <div className="space-y-3 text-sm sm:text-[15px] leading-relaxed text-slate-700">
       {blocks.map((block, idx) => {
         if (block.type === "ul") {
           return (
