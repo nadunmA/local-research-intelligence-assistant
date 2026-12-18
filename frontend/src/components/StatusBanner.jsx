@@ -1,39 +1,38 @@
-import { AlertTriangle, X } from "lucide-react";
+import { X } from "lucide-react";
 
 export default function StatusBanner({ health, onDismiss }) {
-  if (health.status === "checking" || (health.status === "ok" && health.ollamaAvailable)) {
+  if (
+    health.status === "checking" ||
+    (health.status === "ok" && health.ollamaAvailable)
+  ) {
     return null;
   }
 
   const isBackendDown = health.status === "backend_offline";
 
-  const bannerClasses = isBackendDown
-    ? "bg-rose-50 border-rose-200 text-rose-900"
-    : "bg-amber-50 border-amber-200 text-amber-900";
-
-  const iconClasses = isBackendDown ? "text-rose-600" : "text-amber-600";
-
   return (
     <div
       role="alert"
-      className={`border-b px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm ${bannerClasses}`}
+      className="border-b border-neutral-200 bg-neutral-50 px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-xs text-neutral-700"
     >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <AlertTriangle className={`h-4 w-4 shrink-0 ${iconClasses}`} />
+      <div className="flex items-center gap-2 min-w-0">
+        <span
+          className={`h-2 w-2 rounded-full shrink-0 ${
+            isBackendDown ? "bg-rose-500" : "bg-amber-500"
+          }`}
+        />
         <p className="truncate sm:whitespace-normal">
           {isBackendDown ? (
             <>
-              <span className="font-semibold">FastAPI backend is offline.</span>{" "}
-              Start it from the project root:{" "}
-              <code className="font-mono bg-white/80 px-1.5 py-0.5 rounded border border-rose-200 text-xs">
+              Backend offline. Run{" "}
+              <code className="font-mono text-[11px] bg-white px-1.5 py-0.5 rounded border border-neutral-200 text-neutral-800">
                 uvicorn src.api.main:app --reload --port 8000
               </code>
             </>
           ) : (
             <>
-              <span className="font-semibold">Ollama is offline.</span> Start
-              local inference with:{" "}
-              <code className="font-mono bg-white/80 px-1.5 py-0.5 rounded border border-amber-200 text-xs">
+              Ollama offline. Run{" "}
+              <code className="font-mono text-[11px] bg-white px-1.5 py-0.5 rounded border border-neutral-200 text-neutral-800">
                 ollama serve
               </code>
             </>
@@ -44,9 +43,9 @@ export default function StatusBanner({ health, onDismiss }) {
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss status notice"
-        className="p-1 rounded-lg hover:bg-black/5 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="p-1 rounded-md text-neutral-400 hover:text-neutral-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600/20"
       >
-        <X className="h-4 w-4" />
+        <X className="h-3.5 w-3.5" />
       </button>
     </div>
   );

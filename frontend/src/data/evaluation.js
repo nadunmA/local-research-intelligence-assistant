@@ -1,23 +1,16 @@
-export const CORPUS_STATS = {
-  papers: 5,
-  pages: 88,
-  chunks: 278,
+export const EVALUATION_META = {
   questionsTotal: 35,
   answerableQuestions: 30,
   unanswerableQuestions: 5,
+  currentPapers: 18,
+  currentPages: 229,
+  currentChunks: 869,
 };
-
-export const PIPELINE_STACK = [
-  { label: "Lexical Retrieval", value: "BM25 (rank-bm25)" },
-  { label: "Dense Embeddings", value: "all-MiniLM-L6-v2" },
-  { label: "Vector Store", value: "ChromaDB (local persistent)" },
-  { label: "Fusion Method", value: "Reciprocal Rank Fusion (RRF, k=60)" },
-  { label: "Local LLM", value: "llama3.2:3b via Ollama (temp=0.0)" },
-];
 
 export const EVALUATION_ITERATIONS = [
   {
-    version: "v1 Baseline",
+    version: "v1",
+    corpus: "5 papers",
     notes: "top_k=5, strict YES/NO prompt, default temperature",
     accuracy: 42.86,
     precision: 100.0,
@@ -30,6 +23,7 @@ export const EVALUATION_ITERATIONS = [
   },
   {
     version: "v2",
+    corpus: "5 papers",
     notes: "temperature=0, top_k=8, larger RRF pool, Reason/Verdict parser",
     accuracy: 77.14,
     precision: 100.0,
@@ -41,7 +35,8 @@ export const EVALUATION_ITERATIONS = [
     current: false,
   },
   {
-    version: "v3 Current",
+    version: "v3",
+    corpus: "5 papers",
     notes: "Balanced multi-part sufficiency rules",
     accuracy: 94.29,
     precision: 100.0,
@@ -50,75 +45,128 @@ export const EVALUATION_ITERATIONS = [
     specificity: 100.0,
     fn: 2,
     fp: 0,
+    current: false,
+  },
+  {
+    version: "v4",
+    corpus: "18 papers (pre-fix)",
+    notes: "Scaled corpus from 278 to 869 chunks",
+    accuracy: 82.86,
+    precision: 100.0,
+    recall: 80.0,
+    f1: 88.89,
+    specificity: 100.0,
+    fn: 6,
+    fp: 0,
+    current: false,
+  },
+  {
+    version: "v5",
+    corpus: "18 papers (current)",
+    notes: "Column-aware PDF extraction, header stripping, num_ctx=4096, llama3.2:3b + Hybrid RRF (top_k=8)",
+    accuracy: 91.43,
+    precision: 100.0,
+    recall: 90.0,
+    f1: 94.74,
+    specificity: 100.0,
+    fn: 3,
+    fp: 0,
     current: true,
+  },
+  {
+    version: "v6 (ablation)",
+    corpus: "18 papers",
+    notes: "qwen2.5:3b + Cross-Encoder reranker (ms-marco-MiniLM-L-6-v2, top_k=5) — rejected (title/intro bias)",
+    accuracy: 74.29,
+    precision: 100.0,
+    recall: 70.0,
+    f1: 82.35,
+    specificity: 100.0,
+    fn: 9,
+    fp: 0,
+    current: false,
+  },
+  {
+    version: "v7 (ablation)",
+    corpus: "18 papers",
+    notes: "qwen2.5:3b + Hybrid RRF (top_k=8, no reranker) — rejected (over-conservative sufficiency gate)",
+    accuracy: 77.14,
+    precision: 100.0,
+    recall: 73.33,
+    f1: 84.62,
+    specificity: 100.0,
+    fn: 8,
+    fp: 0,
+    current: false,
   },
 ];
 
-export const CONFUSION_MATRIX_V3 = {
-  tp: 28,
+export const CONFUSION_MATRIX_V5 = {
+  tp: 27,
   tn: 5,
   fp: 0,
-  fn: 2,
+  fn: 3,
 };
 
-export const PER_PAPER_RESULTS_V3 = [
+export const PER_PAPER_RESULTS_V5 = [
   {
     id: "2506.08311v3",
     label: "APR Agents Traceability",
-    correct: 5,
+    correct: 6,
     total: 6,
-    note: "1 miss (q006)",
   },
   {
     id: "2512.08706v1",
     label: "RESTifAI",
     correct: 6,
     total: 6,
-    note: "All verified",
   },
   {
     id: "jcp-06-00153",
     label: "LLM Vulnerability Patching",
-    correct: 6,
+    correct: 5,
     total: 6,
-    note: "All verified",
   },
   {
     id: "LIPIcs.ESEM.2026.20",
     label: "FDRRestTest",
     correct: 6,
     total: 6,
-    note: "All verified",
   },
   {
     id: "s11334-026-00657-1",
     label: "Railway Log RCA",
-    correct: 5,
+    correct: 4,
     total: 6,
-    note: "1 miss (q029)",
   },
   {
     id: "unanswerable",
     label: "Unanswerable Rejection (q031–q035)",
     correct: 5,
     total: 5,
-    note: "0 hallucinations",
   },
 ];
 
 export const ERROR_ANALYSIS = [
   {
-    questionId: "q006",
-    paperId: "2506.08311v3",
-    type: "Retrieval Miss (Safely Refused)",
+    questionId: "q013",
+    paperId: "jcp-06-00153",
+    type: "Retrieval miss",
     summary:
-      "Repeated running-header title on odd pages of 2506.08311v3 pulled earlier/reference pages into top-8, leaving expected pages 16–18 out of context. The verifier correctly refused rather than hallucinating.",
+      "Page 5 (defining all four patch scoring outcomes) did not enter top-8, so the verifier safely abstained.",
+  },
+  {
+    questionId: "q028",
+    paperId: "s11334-026-00657-1",
+    type: "Chunk boundary",
+    summary:
+      "Majority-vote reasoning was split across adjacent chunks while Table 7 on page 12 fell outside top-8.",
   },
   {
     questionId: "q029",
     paperId: "s11334-026-00657-1",
-    type: "3B Multi-Chunk Reasoning Miss",
+    type: "Table split",
     summary:
-      "All expected pages (11–13) were retrieved, but two-column Springer PDF text interleaving mixed table and prose blocks, making cross-chunk reasoning difficult for the 3B model.",
+      "Table 8 split mid-table across chunks, separating the 0.00% rows (Log-14 and Log-8) from the header chunk.",
   },
 ];
