@@ -1,6 +1,7 @@
 import re
 
 from src.retrieval.hybrid_retriever import HybridRetriever
+from src.retrieval.reranker import CrossEncoderReranker
 from src.llm.ollama_client import OllamaClient
 
 
@@ -9,10 +10,18 @@ class RAGPipeline:
     def __init__(
         self,
         chunks_path: str,
-        model_name: str = "llama3.2:3b"
+        model_name: str = "llama3.2:3b",
+        reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        candidate_k: int = 20,
+        use_reranker: bool = False,
     ):
         self.retriever = HybridRetriever(chunks_path)
+        self.use_reranker = use_reranker
+        self.reranker = (
+            CrossEncoderReranker(reranker_model) if use_reranker else None
+        )
         self.llm = OllamaClient(model_name)
+        self.candidate_k = candidate_k
 
     def _is_context_sufficient(
         self,
@@ -80,23 +89,42 @@ Verdict: <YES or NO>
         top_k: int = 8
     ) -> dict:
 
-        # Retrieve relevant chunks
-        retrieved_chunks = self.retriever.retrieve(
-            question,
-            top_k=top_k
-        )
-
-        # Handle empty retrieval results
-        if not retrieved_chunks:
-            return {
-                "question": question,
-                "answer": (
-                    "I cannot answer this question because "
-                    "no relevant research context was retrieved."
-                ),
-                "sources": [],
-                "context_sufficient": False
-            }
+        if self.use_reranker and self.reranker is not None:
+            # Retrieve hybrid candidates and rerank to top_k
+            candidates = self.retriever.retrieve(
+                question,
+                top_k=max(self.candidate_k, top_k)
+            )
+            if not candidates:
+                return {
+                    "question": question,
+                    "answer": (
+                        "I cannot answer this question because "
+                        "no relevant research context was retrieved."
+                    ),
+                    "sources": [],
+                    "context_sufficient": False
+                }
+            retrieved_chunks = self.reranker.rerank(
+                question,
+                candidates,
+                top_k=top_k
+            )
+        else:
+            retrieved_chunks = self.retriever.retrieve(
+                question,
+                top_k=top_k
+            )
+            if not retrieved_chunks:
+                return {
+                    "question": question,
+                    "answer": (
+                        "I cannot answer this question because "
+                        "no relevant research context was retrieved."
+                    ),
+                    "sources": [],
+                    "context_sufficient": False
+                }
 
         # Build context and source metadata
         context_parts = []
@@ -125,7 +153,7 @@ Verdict: <YES or NO>
 
         context = "\n\n".join(context_parts)
 
-        # Step 4: Check evidence sufficiency
+        # Check evidence sufficiency
         is_sufficient = self._is_context_sufficient(
             question,
             context
