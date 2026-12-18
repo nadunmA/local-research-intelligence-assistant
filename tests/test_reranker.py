@@ -97,3 +97,30 @@ def test_hybrid_plus_real_cross_encoder_promotes_table1():
     assert all(c["paper_name"] == "3663529.3663833" for c in broad_top5)
     scores = [c["rerank_score"] for c in broad_top5]
     assert scores == sorted(scores, reverse=True)
+
+
+def test_reranker_max_per_paper_caps_and_backfills():
+    chunks = [
+        {"chunk_id": "a1", "paper_name": "p1", "text": "table 1 a1"},
+        {"chunk_id": "a2", "paper_name": "p1", "text": "table 1 a2"},
+        {"chunk_id": "a3", "paper_name": "p1", "text": "table 1 a3"},
+        {"chunk_id": "b1", "paper_name": "p2", "text": "relevant b1"},
+        {"chunk_id": "c1", "paper_name": "p3", "text": "other c1"},
+    ]
+    reranker = CrossEncoderReranker(model=FakeCrossEncoder())
+    results = reranker.rerank(
+        "fault categories", chunks, top_k=4, max_per_paper=1
+    )
+
+    assert len(results) == 4
+    assert [r["chunk_id"] for r in results[:3]] == ["a1", "b1", "c1"]
+    assert results[3]["chunk_id"] == "a2"
+
+
+@pytest.mark.parametrize("bad_max", [0, -2, True, False, 1.5, "2"])
+def test_reranker_invalid_max_per_paper_raises(bad_max):
+    reranker = CrossEncoderReranker(model=FakeCrossEncoder())
+    with pytest.raises(ValueError, match="max_per_paper must be a positive integer"):
+        reranker.rerank(
+            "fault categories", SAMPLE_CHUNKS, top_k=2, max_per_paper=bad_max
+        )

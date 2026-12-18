@@ -2,16 +2,21 @@ import re
 
 
 def clean_text(text: str) -> str:
-    # 1. Join hyphenated words broken across lines (e.g., "miside-\nntify" -> "misidentify")
     text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)
-
-    # 2. Normalize 3+ line breaks into a clean double newline (paragraph break)
     text = re.sub(r"\n{3,}", "\n\n", text)
 
-    # 3. Convert single line breaks inside paragraphs into spaces (keep \n\n intact)
-    text = re.sub(r"(?<!\n)\n(?!\n)", " ", text)
+    cleaned_blocks: list[str] = []
+    for block in text.split("\n\n"):
+        lines = [ln for ln in block.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        if all(ln.lstrip().startswith("|") for ln in lines):
+            table_lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in lines]
+            cleaned_blocks.append("\n".join(table_lines))
+        else:
+            prose = re.sub(r"\n", " ", block)
+            prose = re.sub(r"[ \t]+", " ", prose).strip()
+            if prose:
+                cleaned_blocks.append(prose)
 
-    # 4. Remove extra spaces and tabs
-    text = re.sub(r"[ \t]+", " ", text)
-
-    return text.strip()
+    return "\n\n".join(cleaned_blocks).strip()

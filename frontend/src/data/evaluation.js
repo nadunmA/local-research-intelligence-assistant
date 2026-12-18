@@ -4,7 +4,7 @@ export const EVALUATION_META = {
   unanswerableQuestions: 5,
   currentPapers: 18,
   currentPages: 229,
-  currentChunks: 869,
+  currentChunks: 938,
 };
 
 export const EVALUATION_ITERATIONS = [
@@ -62,7 +62,7 @@ export const EVALUATION_ITERATIONS = [
   },
   {
     version: "v5",
-    corpus: "18 papers (current)",
+    corpus: "18 papers (869 chunks)",
     notes: "Column-aware PDF extraction, header stripping, num_ctx=4096, llama3.2:3b + Hybrid RRF (top_k=8)",
     accuracy: 91.43,
     precision: 100.0,
@@ -71,7 +71,7 @@ export const EVALUATION_ITERATIONS = [
     specificity: 100.0,
     fn: 3,
     fp: 0,
-    current: true,
+    current: false,
   },
   {
     version: "v6 (ablation)",
@@ -99,6 +99,19 @@ export const EVALUATION_ITERATIONS = [
     fp: 0,
     current: false,
   },
+  {
+    version: "v8",
+    corpus: "18 papers (938 chunks)",
+    notes: "Markdown PDF table extraction, multi-paper diversity cap, repeat_penalty=1.15, strict metric grounding (llama3.2:3b + Hybrid RRF, top_k=8)",
+    accuracy: 91.43,
+    precision: 100.0,
+    recall: 90.0,
+    f1: 94.74,
+    specificity: 100.0,
+    fn: 3,
+    fp: 0,
+    current: true,
+  },
 ];
 
 export const CONFUSION_MATRIX_V5 = {
@@ -112,7 +125,7 @@ export const PER_PAPER_RESULTS_V5 = [
   {
     id: "2506.08311v3",
     label: "APR Agents Traceability",
-    correct: 6,
+    correct: 5,
     total: 6,
   },
   {
@@ -124,7 +137,7 @@ export const PER_PAPER_RESULTS_V5 = [
   {
     id: "jcp-06-00153",
     label: "LLM Vulnerability Patching",
-    correct: 5,
+    correct: 6,
     total: 6,
   },
   {
@@ -149,18 +162,18 @@ export const PER_PAPER_RESULTS_V5 = [
 
 export const ERROR_ANALYSIS = [
   {
-    questionId: "q013",
-    paperId: "jcp-06-00153",
-    type: "Retrieval miss",
+    questionId: "q005",
+    paperId: "2506.08311v3",
+    type: "Partial retrieval",
     summary:
-      "Page 5 (defining all four patch scoring outcomes) did not enter top-8, so the verifier safely abstained.",
+      "Page 16 (RQ3.2 bug localization) entered top-8, but page 15 (sampling temperature results) did not, so the verifier safely abstained.",
   },
   {
     questionId: "q028",
     paperId: "s11334-026-00657-1",
-    type: "Chunk boundary",
+    type: "Multi-chunk split",
     summary:
-      "Majority-vote reasoning was split across adjacent chunks while Table 7 on page 12 fell outside top-8.",
+      "Majority-vote accuracy (page 14) and per-log counts (page 9) were retrieved, while Table 7 on page 12 fell outside top-8.",
   },
   {
     questionId: "q029",
