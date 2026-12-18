@@ -74,7 +74,7 @@ export const EVALUATION_ITERATIONS = [
     current: false,
   },
   {
-    version: "v6 (ablation)",
+    version: "v6 (config)",
     corpus: "18 papers",
     notes: "qwen2.5:3b + Cross-Encoder reranker (ms-marco-MiniLM-L-6-v2, top_k=5) — rejected (title/intro bias)",
     accuracy: 74.29,
@@ -87,7 +87,7 @@ export const EVALUATION_ITERATIONS = [
     current: false,
   },
   {
-    version: "v7 (ablation)",
+    version: "v7 (config)",
     corpus: "18 papers",
     notes: "qwen2.5:3b + Hybrid RRF (top_k=8, no reranker) — rejected (over-conservative sufficiency gate)",
     accuracy: 77.14,

@@ -25,7 +25,7 @@ export default function EvaluationView() {
         {/* v5 Headline Metrics */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <MetricCard
-            label="Accuracy"
+            label="Sufficiency Accuracy"
             value={`${current.accuracy.toFixed(2)}%`}
             subtitle="32 / 35 correct"
           />
@@ -54,14 +54,14 @@ export default function EvaluationView() {
         {/* Iteration Table */}
         <div className="bg-white border border-neutral-200 rounded-xl p-5 overflow-x-auto">
           <h2 className="text-sm font-medium text-neutral-900 mb-3">
-            Iteration & Ablation History
+            Context Sufficiency Evaluation & Configuration History
           </h2>
           <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead>
               <tr className="border-b border-neutral-200 text-neutral-500 font-medium">
                 <th className="py-2.5 pr-4">Run</th>
                 <th className="py-2.5 px-2">Corpus</th>
-                <th className="py-2.5 px-2 text-right">Accuracy</th>
+                <th className="py-2.5 px-2 text-right">Sufficiency Accuracy</th>
                 <th className="py-2.5 px-2 text-right">Recall</th>
                 <th className="py-2.5 px-2 text-right">F1</th>
                 <th className="py-2.5 px-2 text-right">Specificity</th>
@@ -102,6 +102,9 @@ export default function EvaluationView() {
               ))}
             </tbody>
           </table>
+          <p className="text-xs text-neutral-500 mt-3">
+            Note: These metrics evaluate binary context-sufficiency classification, not end-to-end answer correctness. Iterations v5–v7 used the 869-chunk index; v8 uses the updated 938-chunk table-aware index.
+          </p>
         </div>
 
         {/* Per-Paper Breakdown & Confusion Matrix / Error Analysis */}
