@@ -10,8 +10,8 @@ All document retrieval, embedding inference, and LLM-based answer generation run
 
 - **Evaluation-Driven Development:** Measured against a source-validated **35-question ground-truth benchmark** (30 answerable questions across 5 core papers + 5 genuinely unanswerable questions; audited in [`evaluation/ground_truth_validation_report.md`](evaluation/ground_truth_validation_report.md)).
 - **Conservative Evidence-Sufficiency Gate:** An LLM-based evidence verifier, configured with `temperature=0.0` and `num_ctx=4096`, checks whether retrieved context contains sufficient evidence before answer synthesis. Across the 35-question benchmark, it achieved **100% precision and 100% specificity**, with zero false positives across all eight evaluated configurations.
-- **Controlled Ablations (`v5` vs `v6` vs `v7`):** Empirically tested `qwen2.5:3b` and `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking against the Hybrid RRF baseline on the 18-paper corpus, retaining **`llama3.2:3b` + Hybrid RRF (`top_k=8`)** after measuring `91.43%` accuracy vs. `74.29%` (`v6`) and `77.14%` (`v7`).
-- **Structured PDF Ingestion & Grounding:** PyMuPDF Markdown table extraction, column-aware cleaning, and automated repeated running-header stripping across an **18-paper corpus (229 pages, 938 chunks)**, paired with multi-paper diversity capping for cross-paper queries, `repeat_penalty=1.15`, and strict metric-grounding rules to prevent cross-dataset metric conflation and bullet repetition.
+- **Comparative Configuration Experiments (`v5` vs `v6` vs `v7`):** Empirically evaluated `qwen2.5:3b` and `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking against the Hybrid RRF baseline on the 18-paper (869-chunk) corpus, retaining **`llama3.2:3b` + Hybrid RRF (`top_k=8`)** after measuring `91.43%` sufficiency accuracy vs. `74.29%` (`v6`) and `77.14%` (`v7`).
+- **Structured PDF Ingestion & Grounding:** PyMuPDF Markdown table extraction, column-aware cleaning, and automated repeated running-header stripping across an **18-paper corpus (229 pages, 938 chunks)**, paired with multi-paper diversity capping for cross-paper queries, `repeat_penalty=1.15`, and strict metric-grounding and repetition-control rules designed to reduce cross-dataset metric conflation and repetitive answers.
 - **Evidence-First Web UI:** Minimal React interface that separates **cited sources** from **other retrieved chunks**, links inline `[S1]`/`[S2]` chips directly to source excerpts with page numbers, dynamically lists indexed papers, and exposes the evaluation progression.
 
 ---
@@ -27,7 +27,7 @@ All document retrieval, embedding inference, and LLM-based answer generation run
 ### Papers Library
 ![Papers Library](docs/screenshots/papers.png)
 
-### Evaluation & Ablation Dashboard
+### Context Sufficiency Evaluation Dashboard
 ![Evaluation Dashboard](docs/screenshots/evaluation.png)
 
 ---
@@ -56,20 +56,22 @@ flowchart LR
 
 ---
 
-## Evaluation & Ablation Results
+## Context Sufficiency Evaluation & Configuration Experiments
 
-All iterations are evaluated on the same 35-question ground-truth benchmark (`evaluation/evaluation_dataset.json`):
+All iterations are evaluated on the same 35-question ground-truth benchmark (`evaluation/evaluation_dataset.json`). Note that `v5`–`v7` were run on the 869-chunk index, whereas `v8` reflects the updated 938-chunk table-aware index and retrieval/prompt updates (so `v8` is not a single-variable controlled ablation against `v5`–`v7`):
 
-| Version | Corpus | Configuration | Accuracy | Precision | Recall | F1-Score | Specificity | FN / FP |
+| Version | Corpus | Configuration | Sufficiency Accuracy | Precision | Recall | F1-Score | Specificity | FN / FP |
 |---|---|---|---:|---:|---:|---:|---:|---:|
 | `v1` | 5 papers (278 chunks) | `top_k=5`, strict YES/NO prompt, default temp | 42.86% | 100.0% | 33.33% | 50.00% | 100.0% | 20 / 0 |
 | `v2` | 5 papers (278 chunks) | `temperature=0`, `top_k=8`, larger RRF pool, Reason/Verdict parser | 77.14% | 100.0% | 73.33% | 84.62% | 100.0% | 8 / 0 |
 | `v3` | 5 papers (278 chunks) | Balanced multi-part sufficiency rules | 94.29% | 100.0% | 93.33% | 96.55% | 100.0% | 2 / 0 |
 | `v4` | 18 papers (869 chunks) | Scaled corpus (pre-PDF extraction fix) | 82.86% | 100.0% | 80.00% | 88.89% | 100.0% | 6 / 0 |
 | `v5` | 18 papers (869 chunks) | Column-aware PDF fix, header stripping, `num_ctx=4096`, `llama3.2:3b` + Hybrid RRF (`top_k=8`) | 91.43% | 100.0% | 90.00% | 94.74% | 100.0% | 3 / 0 |
-| `v6` (ablation) | 18 papers (869 chunks) | `qwen2.5:3b` + `ms-marco-MiniLM-L-6-v2` reranker (`top_k=5`) — *rejected (title/intro ranking bias)* | 74.29% | 100.0% | 70.00% | 82.35% | 100.0% | 9 / 0 |
-| `v7` (ablation) | 18 papers (869 chunks) | `qwen2.5:3b` + Hybrid RRF (`top_k=8`, no reranker) — *rejected (over-conservative sufficiency gate)* | 77.14% | 100.0% | 73.33% | 84.62% | 100.0% | 8 / 0 |
+| `v6` (config) | 18 papers (869 chunks) | `qwen2.5:3b` + `ms-marco-MiniLM-L-6-v2` reranker (`top_k=5`) — *rejected (title/intro ranking bias)* | 74.29% | 100.0% | 70.00% | 82.35% | 100.0% | 9 / 0 |
+| `v7` (config) | 18 papers (869 chunks) | `qwen2.5:3b` + Hybrid RRF (`top_k=8`, no reranker) — *rejected (over-conservative sufficiency gate)* | 77.14% | 100.0% | 73.33% | 84.62% | 100.0% | 8 / 0 |
 | **`v8` (current)** | **18 papers (938 chunks)** | **Markdown PDF table extraction, multi-paper diversity cap, `repeat_penalty=1.15`, strict metric grounding (`llama3.2:3b` + Hybrid RRF, `top_k=8`)** | **91.43%** | **100.0%** | **90.00%** | **94.74%** | **100.0%** | **3 / 0** |
+
+> Note: These metrics evaluate binary context-sufficiency classification, not end-to-end answer correctness.
 
 ---
 
