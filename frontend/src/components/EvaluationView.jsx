@@ -42,7 +42,7 @@ export default function EvaluationView() {
           <MetricCard
             label="F1-Score"
             value={`${current.f1.toFixed(2)}%`}
-            subtitle="Current (v5)"
+            subtitle={`Current (${current.version})`}
           />
           <MetricCard
             label="Specificity"
@@ -108,7 +108,7 @@ export default function EvaluationView() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white border border-neutral-200 rounded-xl p-5">
             <h2 className="text-sm font-medium text-neutral-900 mb-4">
-              Breakdown by Subset (v5)
+              {`Breakdown by Subset (${current.version})`}
             </h2>
             <div className="space-y-3.5">
               {PER_PAPER_RESULTS_V5.map((item) => {
@@ -138,7 +138,7 @@ export default function EvaluationView() {
           <div className="space-y-6">
             <div className="bg-white border border-neutral-200 rounded-xl p-5">
               <h2 className="text-sm font-medium text-neutral-900 mb-3">
-                Confusion Matrix (v5)
+                {`Confusion Matrix (${current.version})`}
               </h2>
               <div className="grid grid-cols-2 gap-2.5 text-center">
                 <div className="rounded-lg border border-neutral-200 p-3">

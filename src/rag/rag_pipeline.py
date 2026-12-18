@@ -83,11 +83,49 @@ Verdict: <YES or NO>
             re.match(r"^\s*YES\b", decision, re.IGNORECASE)
         )
 
+    def _is_multi_paper_query(self, question: str) -> bool:
+        return bool(
+            re.search(
+                r"\b(across|indexed papers|reviewed papers|multiple papers|different papers|various papers|which papers|compare|comparison|versus|vs\.?|papers|studies)\b",
+                question,
+                re.IGNORECASE,
+            )
+        )
+
+    def _apply_paper_diversity(
+        self,
+        chunks: list[dict],
+        top_k: int,
+        max_per_paper: int,
+    ) -> list[dict]:
+        selected: list[dict] = []
+        overflow: list[dict] = []
+        paper_counts: dict[str, int] = {}
+
+        for chunk in chunks:
+            paper = str(chunk.get("paper_name", ""))
+            if paper_counts.get(paper, 0) < max_per_paper:
+                selected.append(chunk)
+                paper_counts[paper] = paper_counts.get(paper, 0) + 1
+                if len(selected) == top_k:
+                    return selected
+            else:
+                overflow.append(chunk)
+
+        if len(selected) < top_k:
+            selected.extend(overflow[: top_k - len(selected)])
+
+        return selected
+
     def answer_question(
         self,
         question: str,
         top_k: int = 8
     ) -> dict:
+
+        max_per_paper = (
+            2 if self._is_multi_paper_query(question) and top_k >= 4 else None
+        )
 
         if self.use_reranker and self.reranker is not None:
             # Retrieve hybrid candidates and rerank to top_k
@@ -108,13 +146,25 @@ Verdict: <YES or NO>
             retrieved_chunks = self.reranker.rerank(
                 question,
                 candidates,
-                top_k=top_k
+                top_k=top_k,
+                max_per_paper=max_per_paper,
             )
         else:
-            retrieved_chunks = self.retriever.retrieve(
-                question,
-                top_k=top_k
-            )
+            if max_per_paper is not None:
+                candidates = self.retriever.retrieve(
+                    question,
+                    top_k=max(self.candidate_k, top_k)
+                )
+                retrieved_chunks = self._apply_paper_diversity(
+                    candidates,
+                    top_k=top_k,
+                    max_per_paper=max_per_paper,
+                )
+            else:
+                retrieved_chunks = self.retriever.retrieve(
+                    question,
+                    top_k=top_k
+                )
             if not retrieved_chunks:
                 return {
                     "question": question,
@@ -202,6 +252,10 @@ STRICT RULES:
     explicitly describing that specific system.
 11. Never attribute a feature or capability belonging to
     a related work or another system to the system being discussed.
+12. Never transfer, merge, or confuse a metric, percentage, or result
+    from one dataset, benchmark, system, or category onto a different
+    dataset, system, or category.
+13. Never repeat or rephrase the same factual bullet point multiple times.
 
 OUTPUT FORMAT:
 - Write the answer as bullet points.

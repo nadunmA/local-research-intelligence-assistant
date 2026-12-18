@@ -16,6 +16,7 @@ class OllamaClient:
         prompt: str,
         temperature: float = 0.0,
         num_ctx: int = 4096,
+        repeat_penalty: float = 1.15,
     ) -> str:
 
         payload = {
@@ -29,7 +30,8 @@ class OllamaClient:
             "stream": False,
             "options": {
                 "temperature": temperature,
-                "num_ctx": num_ctx
+                "num_ctx": num_ctx,
+                "repeat_penalty": repeat_penalty
             }
         }
 

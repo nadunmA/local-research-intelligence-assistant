@@ -52,6 +52,50 @@ def _strip_repeated_running_headers(pages: list[dict]) -> list[dict]:
     return [p for p in pages if p["text"].strip()]
 
 
+def _format_table_as_markdown(rows: list[list[str | None]]) -> str:
+    cleaned_rows: list[list[str]] = []
+    for row in rows:
+        if not row:
+            continue
+        cells = [
+            re.sub(r"\s+", " ", (cell or "")).replace("|", "\\|").strip()
+            for cell in row
+        ]
+        if any(cells):
+            cleaned_rows.append(cells)
+
+    if len(cleaned_rows) < 2:
+        return ""
+
+    col_count = len(cleaned_rows[0])
+    if col_count < 2:
+        return ""
+
+    normalized = [
+        (r + [""] * col_count)[:col_count] for r in cleaned_rows
+    ]
+    header = "| " + " | ".join(normalized[0]) + " |"
+    separator = "| " + " | ".join(["---"] * col_count) + " |"
+    body = [
+        "| " + " | ".join(r) + " |" for r in normalized[1:]
+    ]
+    return "\n".join([header, separator, *body])
+
+
+def _extract_page_tables_markdown(page) -> str:
+    try:
+        found = page.find_tables()
+    except Exception:
+        return ""
+
+    tables: list[str] = []
+    for table in getattr(found, "tables", []):
+        md = _format_table_as_markdown(table.extract())
+        if md:
+            tables.append(md)
+    return "\n\n".join(tables)
+
+
 def extract_pdf_text(pdf_path: str) -> list[dict]:
     documents = []
     pdf_file = Path(pdf_path)
@@ -59,6 +103,9 @@ def extract_pdf_text(pdf_path: str) -> list[dict]:
     with pymupdf.open(pdf_file) as pdf:
         for page_number, page in enumerate(pdf, start=1):
             text = page.get_text("text")
+            tables_md = _extract_page_tables_markdown(page)
+            if tables_md:
+                text = f"{text}\n\n{tables_md}" if text.strip() else tables_md
 
             if text.strip():
                 documents.append({

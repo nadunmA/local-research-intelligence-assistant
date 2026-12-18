@@ -9,10 +9,26 @@ All document retrieval, embedding inference, and LLM-based answer generation run
 ## Key Engineering Highlights
 
 - **Evaluation-Driven Development:** Measured against a source-validated **35-question ground-truth benchmark** (30 answerable questions across 5 core papers + 5 genuinely unanswerable questions; audited in [`evaluation/ground_truth_validation_report.md`](evaluation/ground_truth_validation_report.md)).
-- **Conservative Evidence-Sufficiency Gate:** An LLM-based evidence verifier, configured with `temperature=0.0` and `num_ctx=4096`, checks whether retrieved context contains sufficient evidence before answer synthesis. Across the 35-question benchmark, it achieved **100% precision and 100% specificity**, with zero false positives across all seven evaluated configurations.
+- **Conservative Evidence-Sufficiency Gate:** An LLM-based evidence verifier, configured with `temperature=0.0` and `num_ctx=4096`, checks whether retrieved context contains sufficient evidence before answer synthesis. Across the 35-question benchmark, it achieved **100% precision and 100% specificity**, with zero false positives across all eight evaluated configurations.
 - **Controlled Ablations (`v5` vs `v6` vs `v7`):** Empirically tested `qwen2.5:3b` and `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking against the Hybrid RRF baseline on the 18-paper corpus, retaining **`llama3.2:3b` + Hybrid RRF (`top_k=8`)** after measuring `91.43%` accuracy vs. `74.29%` (`v6`) and `77.14%` (`v7`).
-- **Column-Aware PDF Ingestion:** PyMuPDF-based column-aware extraction designed to reduce multi-column text interleaving, combined with automated repeated running-header stripping across an **18-paper corpus (229 pages, 869 chunks)**.
+- **Structured PDF Ingestion & Grounding:** PyMuPDF Markdown table extraction, column-aware cleaning, and automated repeated running-header stripping across an **18-paper corpus (229 pages, 938 chunks)**, paired with multi-paper diversity capping for cross-paper queries, `repeat_penalty=1.15`, and strict metric-grounding rules to prevent cross-dataset metric conflation and bullet repetition.
 - **Evidence-First Web UI:** Minimal React interface that separates **cited sources** from **other retrieved chunks**, links inline `[S1]`/`[S2]` chips directly to source excerpts with page numbers, dynamically lists indexed papers, and exposes the evaluation progression.
+
+---
+
+## Screenshots
+
+### Ask — Verified Multi-Source Citations
+![Ask — Verified Answer](docs/screenshots/ask-verified.png)
+
+### Ask — Conservative Abstention Gate
+![Ask — Safe Abstention](docs/screenshots/ask-abstention.png)
+
+### Papers Library
+![Papers Library](docs/screenshots/papers.png)
+
+### Evaluation & Ablation Dashboard
+![Evaluation Dashboard](docs/screenshots/evaluation.png)
 
 ---
 
@@ -20,7 +36,7 @@ All document retrieval, embedding inference, and LLM-based answer generation run
 
 ```mermaid
 flowchart LR
-    A["PDF Papers (data/papers)"] --> B["Column-Aware PDF Loader & Chunker"]
+    A["PDF Papers (data/papers)"] --> B["PDF Loader (Tables + Header Strip) & Chunker"]
     B --> C["Chunks CSV (data/processed/chunks.csv)"]
     B --> D["all-MiniLM-L6-v2 Embeddings"]
     C --> E["BM25 Index"]
@@ -29,8 +45,8 @@ flowchart LR
     Q["User Query"] --> G["Hybrid Retriever (BM25 + Dense + RRF)"]
     E --> G
     F --> G
-    G --> R["Optional Cross-Encoder Reranker (use_reranker=False by default)"]
-    R --> S{"Sufficiency Gate (Ollama llama3.2:3b)"}
+    G --> R["Multi-Paper Diversity / Optional Cross-Encoder Reranker"]
+    R --> S{"Sufficiency Gate (Ollama llama3.2:3b, temp=0)"}
     S -- "NO" --> AB["Safe Abstention (Insufficient Evidence)"]
     S -- "YES" --> GEN["Cited Answer Generation ([S1], [S2])"]
     AB --> API["FastAPI (/api/ask)"]
@@ -50,16 +66,17 @@ All iterations are evaluated on the same 35-question ground-truth benchmark (`ev
 | `v2` | 5 papers (278 chunks) | `temperature=0`, `top_k=8`, larger RRF pool, Reason/Verdict parser | 77.14% | 100.0% | 73.33% | 84.62% | 100.0% | 8 / 0 |
 | `v3` | 5 papers (278 chunks) | Balanced multi-part sufficiency rules | 94.29% | 100.0% | 93.33% | 96.55% | 100.0% | 2 / 0 |
 | `v4` | 18 papers (869 chunks) | Scaled corpus (pre-PDF extraction fix) | 82.86% | 100.0% | 80.00% | 88.89% | 100.0% | 6 / 0 |
-| **`v5` (current)** | **18 papers (869 chunks)** | **Column-aware PDF fix, header stripping, `num_ctx=4096`, `llama3.2:3b` + Hybrid RRF (`top_k=8`)** | **91.43%** | **100.0%** | **90.00%** | **94.74%** | **100.0%** | **3 / 0** |
+| `v5` | 18 papers (869 chunks) | Column-aware PDF fix, header stripping, `num_ctx=4096`, `llama3.2:3b` + Hybrid RRF (`top_k=8`) | 91.43% | 100.0% | 90.00% | 94.74% | 100.0% | 3 / 0 |
 | `v6` (ablation) | 18 papers (869 chunks) | `qwen2.5:3b` + `ms-marco-MiniLM-L-6-v2` reranker (`top_k=5`) — *rejected (title/intro ranking bias)* | 74.29% | 100.0% | 70.00% | 82.35% | 100.0% | 9 / 0 |
 | `v7` (ablation) | 18 papers (869 chunks) | `qwen2.5:3b` + Hybrid RRF (`top_k=8`, no reranker) — *rejected (over-conservative sufficiency gate)* | 77.14% | 100.0% | 73.33% | 84.62% | 100.0% | 8 / 0 |
+| **`v8` (current)** | **18 papers (938 chunks)** | **Markdown PDF table extraction, multi-paper diversity cap, `repeat_penalty=1.15`, strict metric grounding (`llama3.2:3b` + Hybrid RRF, `top_k=8`)** | **91.43%** | **100.0%** | **90.00%** | **94.74%** | **100.0%** | **3 / 0** |
 
 ---
 
 ## Tech Stack
 
 - **Backend & RAG:** Python 3, FastAPI, Uvicorn, Pydantic
-- **PDF Ingestion:** PyMuPDF (`pymupdf`), custom column-aware extraction & overlap chunking
+- **PDF Ingestion:** PyMuPDF (`pymupdf`), Markdown table extraction, column-aware cleaning & overlap chunking
 - **Retrieval & Embeddings:** `rank-bm25`, `sentence-transformers` (`all-MiniLM-L6-v2`), ChromaDB, Reciprocal Rank Fusion (RRF), optional `CrossEncoderReranker` (`cross-encoder/ms-marco-MiniLM-L-6-v2`)
 - **Local LLM:** Ollama (`llama3.2:3b`)
 - **Frontend:** React, Vite, Tailwind CSS v4, Lucide icons
@@ -85,7 +102,7 @@ local-research-intelligence-assistant/
 │   ├── embeddings/embedder.py               # SentenceTransformer wrapper (all-MiniLM-L6-v2)
 │   ├── evaluation/                          # BM25, Vector, Hybrid, and Sufficiency evaluation scripts
 │   ├── ingestion/                           # pdf_loader.py, text_cleaner.py, chunker.py, index_papers.py
-│   ├── llm/ollama_client.py                 # Ollama /api/chat client (temperature=0.0, num_ctx=4096)
+│   ├── llm/ollama_client.py                 # Ollama /api/chat client (temperature=0.0, num_ctx=4096, repeat_penalty=1.15)
 │   ├── rag/rag_pipeline.py                  # Hybrid retrieval, optional rerank, sufficiency gate, citation generation
 │   ├── retrieval/                           # bm25_retriever.py, vector_retriever.py, hybrid_retriever.py, reranker.py
 │   ├── storage/csv_storage.py               # Chunk CSV persistence
